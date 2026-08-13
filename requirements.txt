@@ -1,0 +1,21 @@
+# Core dependencies
+torch>=2.0.0
+numpy>=1.24.0
+lhotse>=1.0.0
+
+# ASR frameworks
+nemo-toolkit>=1.18.0
+
+# Reporting
+pandas>=2.0.0  # Optional, only if needed for additional reporting
+tabulate>=0.9.0  # Optional, for nicer table formatting
+
+# Development
+pytest>=7.0.0
+black>=23.0.0
+mypy>=1.0.0
+isort>=5.12.0
+flake8>=6.0.0
+
+# Production
+click>=8.1.0  # For better CLI argument parsing
