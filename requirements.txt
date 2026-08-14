@@ -2,9 +2,14 @@
 torch>=2.0.0
 numpy>=1.24.0
 lhotse>=1.0.0
+soundfile>=0.12.0
 
-# ASR frameworks
+# ASR frameworks -- imported lazily, install only what you benchmark.
+# hybrid_rnnt / indic_conformer:
 nemo-toolkit>=1.18.0
+# sravaani (no nemo_toolkit required):
+transformers>=4.40.0
+sentencepiece>=0.1.99
 
 # Reporting
 pandas>=2.0.0  # Optional, only if needed for additional reporting

@@ -9,7 +9,7 @@ ASRBench is a benchmarking tool designed to evaluate ASR models in a fair and co
 ## Features
 
 - **Single Model Benchmarking**: Focus on one model at a time for precise measurements
-- **Multiple Model Support**: Currently supports NeMo Hybrid RNNT CTC BPE and IndicConformer
+- **Multiple Model Support**: NeMo Hybrid RNNT CTC BPE, IndicConformer, and SraVaani 1.0
 - **Comprehensive Metrics**:
   - Latency, RTF, Throughput
   - Peak GPU memory usage
@@ -77,7 +77,42 @@ python benchmark.py \
     --cuts /home/user1/ASR/anand/filtered_shar2/oss/val/unshar/cuts.jsonl.gz \
     --output latency_results/model2_hindi_base \
     --max_cuts 500
+
+# For SraVaani 1.0 -- note --model_path is the model DIRECTORY, not a .nemo file
+python benchmark.py \
+    --model_path /path/to/SraVaani-1.0 \
+    --model_type sravaani \
+    --cuts /home/user1/ASR/anand/filtered_shar2/oss/val/unshar/cuts.jsonl.gz \
+    --output latency_results/model3_sravaani \
+    --max_cuts 500 \
+    --dtype float16
 ```
+
+## Model Types
+
+| `--model_type` | `--model_path` points at | Framework | Notes |
+|---|---|---|---|
+| `hybrid_rnnt` | `.nemo` file | NeMo | |
+| `indic_conformer` | `.nemo` file | NeMo | Uses `--language_id`; audio goes via a temp WAV |
+| `sravaani` | model **directory** | `transformers` (remote code) | Multilingual (65 Indic languages), ignores `--language_id`; supports `--dtype float16` |
+
+Framework imports are lazy, so an environment only needs the dependencies of
+the model type it actually benchmarks. SraVaani in particular ships TorchScript
+graphs and needs `transformers` + `sentencepiece` but **no `nemo_toolkit`.**
+
+### SraVaani specifics
+
+- The model directory must contain `config.json`, `model-asr.fp16.ts`,
+  `preproc.pt`, `tokenizer.model`, and the `*_sravaani.py` remote-code modules.
+  It is loaded with `trust_remote_code=True`.
+- Its TorchScript graphs load lazily on first use. The wrapper forces that load
+  during `load_model()`, so the ~900MB graph load is not charged to the first
+  benchmarked utterance's latency.
+- The shipped graphs are fp16 on disk but the model upcasts to fp32 unless
+  float16 is explicitly requested. Pass `--dtype float16` to benchmark it at its
+  native precision. `float16` requires a GPU; on CPU it warns and uses fp32.
+- Audio is passed as a raw waveform, so the measured latency is inference only
+  (no WAV encode/decode round trip).
 
 ## Output
 

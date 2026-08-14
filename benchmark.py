@@ -45,6 +45,7 @@ class BenchmarkConfig:
     device: str = "cuda"
     max_cuts: Optional[int] = None
     language_id: str = "hi"
+    dtype: str = "float32"
 
 
 @dataclass
@@ -155,12 +156,14 @@ class BenchmarkRunner:
         logger.info(f"Model type: {self.config.model_type}")
 
         if not self.config.model_path.exists():
-            raise FileNotFoundError(f"Model file not found: {self.config.model_path}")
+            raise FileNotFoundError(f"Model path not found: {self.config.model_path}")
 
         self.model = ModelWrapper(
             str(self.config.model_path),
             self.config.model_type,
-            self.config.language_id
+            self.config.language_id,
+            device=str(self.device),
+            dtype=self.config.dtype
         )
         self.model.load_model()
         logger.info("Model loaded successfully")
@@ -350,13 +353,14 @@ def parse_args() -> BenchmarkConfig:
         "--model_path",
         type=Path,
         required=True,
-        help="Path to model file (e.g., model.nemo)"
+        help="Path to the model: a .nemo file for hybrid_rnnt/indic_conformer, "
+             "or the model directory for sravaani"
     )
     parser.add_argument(
         "--model_type",
         type=str,
         required=True,
-        choices=["hybrid_rnnt", "indic_conformer"],
+        choices=["hybrid_rnnt", "indic_conformer", "sravaani"],
         help="Type of model to benchmark"
     )
     parser.add_argument(
@@ -400,7 +404,17 @@ def parse_args() -> BenchmarkConfig:
         "--language_id",
         type=str,
         default="hi",
-        help="Language ID for IndicConformer models (default: hi)"
+        help="Language ID for IndicConformer models (default: hi). "
+             "Ignored by sravaani, which is multilingual."
+    )
+    parser.add_argument(
+        "--dtype",
+        type=str,
+        default="float32",
+        choices=["float32", "float16"],
+        help="Compute precision for sravaani (default: float32). SraVaani ships "
+             "fp16 graphs but upcasts to fp32 unless float16 is requested; "
+             "float16 needs a GPU. Ignored by the NeMo model types."
     )
 
     args = parser.parse_args()
@@ -414,7 +428,8 @@ def parse_args() -> BenchmarkConfig:
         warmup_steps=args.warmup_steps,
         device=args.device,
         max_cuts=args.max_cuts,
-        language_id=args.language_id
+        language_id=args.language_id,
+        dtype=args.dtype
     )
 
 
@@ -424,7 +439,7 @@ def main() -> None:
 
     # Validate inputs
     if not config.model_path.exists():
-        logger.error(f"Model file not found: {config.model_path}")
+        logger.error(f"Model path not found: {config.model_path}")
         sys.exit(1)
 
     if not config.cuts_path.exists():
